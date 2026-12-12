@@ -283,3 +283,17 @@ describe('requests without OTP', () => {
     await assertFails(deleteDoc(doc(staff('staffMittal'), 'clinics', C, 'requests', 'r1')));
   });
 });
+
+describe('Google sign-in', () => {
+  const g = (uid: string, email: string, verified = true) => env.authenticatedContext(uid, { email, email_verified: verified, firebase: { sign_in_provider: 'google.com' } }).firestore();
+  const signup = async (db: ReturnType<typeof g>, uid: string) => { const b = writeBatch(db); b.set(doc(db, 'clinics', 'c-' + uid), { name: 'Dr G', ownerUid: uid, doctors: [{ id: 'd1' }] }); b.set(doc(db, 'staff', uid), { clinicId: 'c-' + uid }); await b.commit(); };
+  it('a verified Google account can create its own clinic', async () => { await assertSucceeds(signup(g('gU1', 'a@x.in'), 'gU1')); });
+  it('an unverified Google email cannot', async () => { await assertFails(signup(g('gU2', 'a@x.in', false), 'gU2')); });
+  it('reads only its own licence', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'licenses', 'a@x.in'), { email: 'a@x.in', plan: 'monthly', until: 4102444800000 }); });
+    await assertSucceeds(getDoc(doc(g('gU3', 'a@x.in'), 'licenses', 'a@x.in')));
+    await assertFails(getDoc(doc(g('gU3', 'b@x.in'), 'licenses', 'a@x.in')));
+    await assertFails(getDoc(doc(g('gU4', 'a@x.in', false), 'licenses', 'a@x.in')));
+  });
+  it('the owner email works as admin through Google too', async () => { await assertSucceeds(getDocs(collection(g('own', 'orthovault1@gmail.com'), 'licenses'))); });
+});
