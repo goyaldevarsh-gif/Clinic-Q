@@ -55,10 +55,12 @@ service cloud.firestore {
       function cnt(v) { return v is int && v >= 0 && v < 10000000; }
       function validUsage() {
         let n = request.resource.data;
-        return n.keys().hasOnly(['email', 'created', 'lastSeen', 'rx', 'final', 'rx7', 'rx30', 'patients', 'bills', 'bills30'])
+        return n.keys().hasOnly(['email', 'created', 'lastSeen', 'rx', 'final', 'rx7', 'rx30', 'patients', 'bills', 'bills30', 'daily', 'act'])
           && n.keys().hasAll(['email', 'created', 'lastSeen', 'rx', 'final', 'rx7', 'rx30', 'patients', 'bills', 'bills30'])
           && n.email is string && n.email == request.auth.token.email.lower()
           && n.created is int && n.lastSeen is int
+          && (!('daily' in n) || (n.daily is map && n.daily.size() <= 62))
+          && (!('act' in n) || (n.act is list && n.act.size() <= 62))
           && cnt(n.rx) && cnt(n.final) && cnt(n.rx7) && cnt(n.rx30) && cnt(n.patients) && cnt(n.bills) && cnt(n.bills30);
       }
     }

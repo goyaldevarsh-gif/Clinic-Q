@@ -330,6 +330,12 @@ describe('usage counts', () => {
     const { bills30: _gone, ...partial } = row('one@x.in');
     await assertFails(setDoc(doc(d, 'usage', 'u1'), partial));
   });
+  it('per-day counts and active days are accepted, but bounded', async () => {
+    const d = pw('u1', 'one@x.in');
+    await assertSucceeds(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { daily: { '2026-12-01': [2, 1] }, act: ['2026-12-01'] })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { daily: 'text' })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { act: Array.from({ length: 63 }, (_, i) => String(i)) })));
+  });
   it('anonymous and phone users cannot write', async () => {
     await assertFails(setDoc(doc(anon(), 'usage', 'u1'), row('one@x.in')));
     await assertFails(setDoc(doc(patient(A), 'usage', 'u1'), row('one@x.in')));
