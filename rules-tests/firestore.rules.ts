@@ -306,8 +306,9 @@ describe('usage counts', () => {
   const row = (email: string, over: Record<string, unknown> = {}) => ({ email, created: 1760000000000, lastSeen: 1765000000000, rx: 4, final: 3, rx7: 2, rx30: 3, patients: 5, bills: 2, bills30: 2, ...over });
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'admins', 'adminU'), { ok: true });
-      await setDoc(doc(ctx.firestore(), 'usage', 'u2'), row('two@x.in'));
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'adminU'), { ok: true });
+      await setDoc(doc(db, 'usage', 'u2'), row('two@x.in'));
     });
   });
   it('a doctor writes and reads only their own counts', async () => {
