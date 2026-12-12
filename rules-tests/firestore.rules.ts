@@ -210,6 +210,6 @@ describe('self-service sign-up (new doctor creates own clinic)', () => {
     await assertFails(setDoc(doc(newDoc('twice'), 'staff', 'twice'), { clinicId: C }));
   });
   it('existing staff cannot be hijacked', async () => {
-    await assertFails(setDoc(doc(newDoc('staffMittal'), 'clinics', C), { name: 'x', ownerUid: 'staffMittal', doctors: [{ id: 'a' }] }));
+    await assertFails(setDoc(doc(newDoc('evil2'), 'clinics', C), { name: 'x', ownerUid: 'evil2', doctors: [{ id: 'a' }] }));
   });
 });
