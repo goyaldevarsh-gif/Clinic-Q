@@ -254,3 +254,26 @@ describe('licences', () => {
     await assertFails(getDoc(doc(pw('u1', 'doc@x.in'), 'payments', 'pay_1')));
   });
 });
+
+describe('requests without OTP', () => {
+  const req = (id: string, extra: object = {}) => ({ id, name: 'Ramesh', age: '45', phone: '9829012345', when: 'Monday', reason: 'knee pain', createdAt: 1, status: 'new', ...extra });
+  const open = async (on: boolean) => env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'clinics', C), { name: 'Mittal', caps: { [D]: 2 }, openRequests: on }); });
+  it('closed by default', async () => { await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1'))); });
+  it('when switched on anyone can send a valid request', async () => {
+    await open(true);
+    await assertSucceeds(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1')));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r2'), req('r2', { phone: '12345' })));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r3'), req('r3', { status: 'done' })));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r4'), req('r4', { extra: 'x' })));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r5'), req('r6')));
+  });
+  it('only the clinic reads and closes them; nobody deletes', async () => {
+    await open(true); await assertSucceeds(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1')));
+    await assertFails(getDoc(doc(anon(), 'clinics', C, 'requests', 'r1')));
+    await assertSucceeds(getDoc(doc(staff('staffMittal'), 'clinics', C, 'requests', 'r1')));
+    await assertFails(updateDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), { status: 'done' }));
+    await assertFails(updateDoc(doc(staff('staffMittal'), 'clinics', C, 'requests', 'r1'), { name: 'X' }));
+    await assertSucceeds(updateDoc(doc(staff('staffMittal'), 'clinics', C, 'requests', 'r1'), { status: 'done' }));
+    await assertFails(deleteDoc(doc(staff('staffMittal'), 'clinics', C, 'requests', 'r1')));
+  });
+});

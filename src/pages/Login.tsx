@@ -8,6 +8,7 @@ import { useT } from '../lib/i18n';
 import { DemoBanner, LangToggle, Logo } from '../components/ui';
 import { Stethoscope } from 'lucide-react';
 import { ClinicIllustration } from '../components/Illustration';
+import { RequestBox } from '../components/RequestBox';
 
 export function Login() {
   const t = useT();
@@ -82,6 +83,8 @@ export function Login() {
           </>)}
           {err && <div className="mt-3 rounded-lg bg-bad-50 px-3 py-2 text-sm font-medium text-bad" role="alert">{err}</div>}
         </div>
+
+        {USE_FB && (() => { const c = st.clinics.find((x) => x.id === sp.get('clinic')); return c ? <RequestBox clinic={c} /> : null; })()}
 
         <Link to={sp.get("clinic") ? `/privacy?clinic=${encodeURIComponent(sp.get("clinic") || "")}` : "/privacy"} className="mt-4 block text-center text-xs font-semibold text-ink-2 underline">{t('Privacy notice')}</Link>
         <Link to="/staff-login" className="mt-6 inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary-dark"><Stethoscope size={16} />{t('Clinic staff? Sign in here')}</Link>

@@ -284,3 +284,9 @@ export function createFbStore(getSdk: () => Promise<Sdk> = sdk) {
     async resetDemo() { /* not available on the real backend */ },
   };
 }
+
+/** Appointment request from a patient who did not log in (only works when the clinic has switched it on). */
+export async function sendRequest(clinicId: string, r: { name: string; age: string; phone: string; when: string; reason: string }) {
+  const { db, F } = await sdk(); const id = uid();
+  await F.setDoc(F.doc(db, 'clinics', clinicId, 'requests', id), { id, ...r, createdAt: Date.now(), status: 'new' });
+}

@@ -76,6 +76,27 @@ service cloud.firestore {
         && request.resource.data.doctors is list && request.resource.data.doctors.size() >= 1 && request.resource.data.doctors.size() <= 5
         && existsAfter(staffDoc());
 
+      // Appointment requests without OTP: only when the clinic switched it on; anyone can send, only the clinic reads and closes them.
+      match /requests/{rid} {
+        allow read: if isStaff(clinic);
+        allow create: if get(clinicPath(clinic)).data.get('openRequests', false) == true && validRequest(rid);
+        allow update: if isStaff(clinic) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['done', 'dismissed'];
+        allow delete: if false;
+
+        function validRequest(rid) {
+          let n = request.resource.data;
+          return n.keys().hasOnly(['id', 'name', 'age', 'phone', 'when', 'reason', 'createdAt', 'status'])
+            && n.id == rid && n.status == 'new'
+            && n.name is string && n.name.size() > 0 && n.name.size() <= 80
+            && n.age is string && n.age.size() <= 3
+            && n.phone is string && n.phone.matches('[6-9][0-9]{9}')
+            && n.when is string && n.when.size() <= 60
+            && n.reason is string && n.reason.size() <= 200
+            && n.createdAt is int;
+        }
+      }
+
       match /days/{day} {
         allow read: if true;
         allow create, update: if isStaff(clinic) || (signedIn() && validDayWrite());

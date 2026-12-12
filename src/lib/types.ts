@@ -15,7 +15,7 @@ export interface Schedule {
 
 export interface Doctor { id: string; name: string; qualification: string; speciality: string; schedule: Schedule }
 
-export interface Clinic { id: string; /** set for self-service clinics (their own uid) */ ownerUid?: string; name: string; area: string; city: string; /** who patients contact about their data (shown in the privacy notice); falls back to the default contact */ contact?: string; doctors: Doctor[]; /** clinic chooses to share finished prescriptions with the patient's number (default off) */ shareRecords?: boolean }
+export interface Clinic { id: string; /** set for self-service clinics (their own uid) */ ownerUid?: string; name: string; area: string; city: string; /** who patients contact about their data (shown in the privacy notice); falls back to the default contact */ contact?: string; doctors: Doctor[]; /** clinic chooses to share finished prescriptions with the patient's number (default off) */ shareRecords?: boolean; /** clinic accepts appointment requests without OTP */ openRequests?: boolean; /** clinic WhatsApp number (10 digits) */ whatsapp?: string }
 
 /** A record the clinic chose to share (e.g. a finished prescription). Visible only to the phone number it was issued to. */
 export interface ClinicRecord { id: string; clinicId: string; phone: string; name: string; doctorName: string; date: string; title: string; body: string; createdAt: number }

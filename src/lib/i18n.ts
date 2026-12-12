@@ -10,6 +10,15 @@ export const useLang = () => useSyncExternalStore((f) => { subs.add(f); return (
 
 /** English text is the key; anything missing here simply stays English. */
 const HI: Record<string, string> = {
+  'No OTP? Ask the clinic directly': 'OTP नहीं चलता? क्लिनिक से सीधे पूछें',
+  'Book on WhatsApp': 'WhatsApp पर बुक करें',
+  'Request an appointment (no OTP)': 'अपॉइंटमेंट का अनुरोध करें (बिना OTP)',
+  'Preferred day': 'पसंदीदा दिन',
+  'e.g. Monday morning': 'जैसे सोमवार सुबह',
+  'Problem (optional)': 'तकलीफ़ (वैकल्पिक)',
+  'Send request': 'अनुरोध भेजें',
+  'Could not send. Please try again.': 'भेज नहीं पाए। कृपया दोबारा कोशिश करें।',
+  'Request sent. The clinic will contact you to confirm.': 'अनुरोध भेज दिया गया। क्लिनिक आपसे पुष्टि के लिए संपर्क करेगा।',
   'Your Clinic, Always With You': 'आपका क्लिनिक, हमेशा आपके साथ',
   'Mobile number': 'मोबाइल नंबर',
   'Send OTP': 'OTP भेजें',
