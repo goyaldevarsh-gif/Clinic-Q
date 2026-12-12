@@ -26,9 +26,20 @@ service cloud.firestore {
     function staffDoc() { return /databases/$(db)/documents/staff/$(request.auth.uid); }
     function isStaff(clinic) { return signedIn() && exists(staffDoc()) && get(staffDoc()).data.clinicId == clinic; }
 
+    function viaPassword() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'password'; }
+    function clinicPath(id) { return /databases/$(db)/documents/clinics/$(id); }
+
     match /staff/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
+      // Self-service sign-up: a NEW email/password account may register itself as staff of ONE brand-new clinic that it
+      // creates in the same batch. The clinic id is fixed to 'c-' + its own uid, so it can never claim an existing clinic.
+      allow create: if viaPassword() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['clinicId'])
+        && request.resource.data.clinicId == 'c-' + uid
+        && !exists(clinicPath(request.resource.data.clinicId))
+        && existsAfter(clinicPath(request.resource.data.clinicId))
+        && getAfter(clinicPath(request.resource.data.clinicId)).data.ownerUid == uid;
+      allow update, delete: if false;
     }
 
     // Family members belong to one phone number only.
@@ -40,6 +51,12 @@ service cloud.firestore {
       // Clinic name, doctors, timings and caps are public – patients need them to book.
       allow read: if true;
       allow write: if isStaff(clinic);
+      // the brand-new clinic of a self-service sign-up (see staff/ above): only c-<own uid>, only once, with a name
+      allow create: if viaPassword() && clinic == 'c-' + request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 120
+        && request.resource.data.doctors is list && request.resource.data.doctors.size() >= 1 && request.resource.data.doctors.size() <= 5
+        && existsAfter(staffDoc());
 
       match /days/{day} {
         allow read: if true;

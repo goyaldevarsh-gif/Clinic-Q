@@ -172,3 +172,44 @@ describe('changing appointments', () => {
     await assertFails(deleteDoc(doc(staff('staffMittal'), 'clinics', C, 'appts', 'a1')));
   });
 });
+
+describe('self-service sign-up (new doctor creates own clinic)', () => {
+  const newDoc = (uid: string) => env.authenticatedContext(uid, { email: `${uid}@x.in`, firebase: { sign_in_provider: 'password' } }).firestore();
+  const clinicData = (uid: string, over: Record<string, unknown> = {}) => ({ name: 'New Clinic', area: '', city: 'Jaipur', ownerUid: uid, doctors: [{ id: 'd1', name: 'Doctor' }], ...over });
+  const register = (db: ReturnType<typeof newDoc>, uid: string, cid = `c-${uid}`, over: Record<string, unknown> = {}) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'clinics', cid), clinicData(uid, over));
+    b.set(doc(db, 'staff', uid), { clinicId: cid });
+    return b.commit();
+  };
+  it('a new email account can create its own clinic and become its staff', async () => {
+    await assertSucceeds(register(newDoc('newU'), 'newU'));
+    await assertSucceeds(setDoc(doc(newDoc('newU'), 'clinics', 'c-newU'), clinicData('newU', { name: 'Renamed' })));
+  });
+  it('cannot claim an existing clinic', async () => {
+    await assertFails(register(newDoc('evil'), 'evil', C));
+    await assertFails(setDoc(doc(newDoc('evil'), 'staff', 'evil'), { clinicId: C }));
+  });
+  it('cannot claim another account\'s new clinic id', async () => {
+    await assertFails(register(newDoc('evil'), 'evil', 'c-someoneElse'));
+  });
+  it('cannot register staff without creating the clinic in the same batch', async () => {
+    await assertFails(setDoc(doc(newDoc('lone'), 'staff', 'lone'), { clinicId: 'c-lone' }));
+  });
+  it('cannot add extra fields to the staff document', async () => {
+    const db = newDoc('x1'); const b = writeBatch(db);
+    b.set(doc(db, 'clinics', 'c-x1'), clinicData('x1')); b.set(doc(db, 'staff', 'x1'), { clinicId: 'c-x1', admin: true });
+    await assertFails(b.commit());
+  });
+  it('phone (patient) accounts cannot do it', async () => {
+    await assertFails(register(patient(A) as never, `u${A}`));
+  });
+  it('cannot register twice or change the staff document afterwards', async () => {
+    await assertSucceeds(register(newDoc('twice'), 'twice'));
+    await assertFails(register(newDoc('twice'), 'twice'));
+    await assertFails(setDoc(doc(newDoc('twice'), 'staff', 'twice'), { clinicId: C }));
+  });
+  it('existing staff cannot be hijacked', async () => {
+    await assertFails(setDoc(doc(newDoc('staffMittal'), 'clinics', C), { name: 'x', ownerUid: 'staffMittal', doctors: [{ id: 'a' }] }));
+  });
+});

@@ -70,7 +70,7 @@ export function Book() {
       {step === 1 && (<>
         <div className="lbl">{t('Select clinic')}</div>
         <div className="space-y-2">
-          {st.clinics.map((c) => (
+          {(preClinic ? st.clinics.filter((c) => c.id === preClinic) : st.clinics).map((c) => (
             <button key={c.id} onClick={() => { setClinicId(c.id); setDoctorId(c.doctors.length === 1 ? c.doctors[0].id : ''); }} className={`card flex w-full items-center gap-3 p-4 text-left ${clinicId === c.id ? '!border-primary ring-2 ring-primary/20' : ''}`}>
               <MapPin className="shrink-0 text-primary" size={20} />
               <div className="flex-1"><div className="font-bold">{c.name}</div><div className="text-sm text-ink-2">{c.area}, {c.city}</div></div>
