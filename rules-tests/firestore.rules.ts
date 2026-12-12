@@ -271,6 +271,9 @@ describe('requests without OTP', () => {
     await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r2'), req('r2', { phone: '12345' })));
     await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r3'), req('r3', { status: 'done' })));
     await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r4'), req('r4', { extra: 'x' })));
+    await assertSucceeds(setDoc(doc(anon(), 'clinics', C, 'requests', 'r7'), req('r7', { doctorId: 'd1', date: '2027-01-05', time: '10:15' })));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r8'), req('r8', { date: 'tomorrow' })));
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r9'), req('r9', { time: '10am' })));
     await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r5'), req('r6')));
   });
   it('only the clinic reads and closes them; nobody deletes', async () => {

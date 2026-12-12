@@ -89,7 +89,10 @@ service cloud.firestore {
 
         function validRequest(rid) {
           let n = request.resource.data;
-          return n.keys().hasOnly(['id', 'name', 'age', 'phone', 'when', 'reason', 'createdAt', 'status'])
+          return n.keys().hasOnly(['id', 'name', 'age', 'phone', 'when', 'reason', 'createdAt', 'status', 'doctorId', 'date', 'time'])
+            && n.get('doctorId', 'x') is string && n.get('doctorId', 'x').size() <= 40
+            && n.get('date', '2000-01-01').matches('20[0-9][0-9]-[01][0-9]-[0-3][0-9]')
+            && n.get('time', '00:00').matches('[0-2][0-9]:[0-5][0-9]')
             && n.id == rid && n.status == 'new'
             && n.name is string && n.name.size() > 0 && n.name.size() <= 80
             && n.age is string && n.age.size() <= 3

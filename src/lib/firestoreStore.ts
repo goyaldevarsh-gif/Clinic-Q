@@ -285,8 +285,17 @@ export function createFbStore(getSdk: () => Promise<Sdk> = sdk) {
   };
 }
 
-/** Appointment request from a patient who did not log in (only works when the clinic has switched it on). */
-export async function sendRequest(clinicId: string, r: { name: string; age: string; phone: string; when: string; reason: string }) {
+/** Appointment request from a patient who did not log in (only works when the clinic has switched it on). A chosen slot is optional. */
+export async function sendRequest(clinicId: string, r: { name: string; age: string; phone: string; when: string; reason: string; doctorId?: string; date?: string; time?: string }) {
   const { db, F } = await sdk(); const id = uid();
   await F.setDoc(F.doc(db, 'clinics', clinicId, 'requests', id), { id, ...r, createdAt: Date.now(), status: 'new' });
+}
+
+/** How many bookings each slot of a day already has (public counters). Empty when nothing is booked yet or the read fails. */
+export async function dayCounts(clinicId: string, doctorId: string, date: string): Promise<Record<string, number>> {
+  try {
+    const { db, F } = await sdk();
+    const snap = await F.getDoc(F.doc(db, 'clinics', clinicId, 'days', `${doctorId}_${date}`));
+    return snap.exists() ? ((snap.data() as { slots?: Record<string, number> }).slots || {}) : {};
+  } catch { return {}; }
 }
