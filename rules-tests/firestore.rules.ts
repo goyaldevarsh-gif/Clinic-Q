@@ -213,3 +213,44 @@ describe('self-service sign-up (new doctor creates own clinic)', () => {
     await assertFails(setDoc(doc(newDoc('evil2'), 'clinics', C), { name: 'x', ownerUid: 'evil2', doctors: [{ id: 'a' }] }));
   });
 });
+
+describe('licences', () => {
+  const pw = (uid: string, email: string) => env.authenticatedContext(uid, { email, firebase: { sign_in_provider: 'password' } }).firestore();
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', 'adminU'), { ok: true });
+      await setDoc(doc(db, 'licenses', 'doc@x.in'), { email: 'doc@x.in', plan: 'monthly', until: 4102444800000 });
+      await setDoc(doc(db, 'licenses', 'other@x.in'), { email: 'other@x.in', plan: 'yearly', until: 4102444800000 });
+      await setDoc(doc(db, 'payments', 'pay_1'), { email: 'doc@x.in' });
+    });
+  });
+  it('a doctor reads only their own licence', async () => {
+    await assertSucceeds(getDoc(doc(pw('u1', 'doc@x.in'), 'licenses', 'doc@x.in')));
+    await assertSucceeds(getDoc(doc(pw('u1', 'Doc@X.in'), 'licenses', 'doc@x.in')));
+    await assertFails(getDoc(doc(pw('u1', 'doc@x.in'), 'licenses', 'other@x.in')));
+    await assertFails(getDocs(collection(pw('u1', 'doc@x.in'), 'licenses')));
+  });
+  it('anonymous and phone users read nothing', async () => {
+    await assertFails(getDoc(doc(anon(), 'licenses', 'doc@x.in')));
+    await assertFails(getDoc(doc(patient(A), 'licenses', 'doc@x.in')));
+  });
+  it('a doctor cannot grant or extend their own licence', async () => {
+    await assertFails(setDoc(doc(pw('u1', 'doc@x.in'), 'licenses', 'doc@x.in'), { email: 'doc@x.in', plan: 'free', until: 9999999999999 }));
+    await assertFails(setDoc(doc(pw('u2', 'new@x.in'), 'licenses', 'new@x.in'), { email: 'new@x.in', plan: 'free', until: 9999999999999 }));
+    await assertFails(deleteDoc(doc(pw('u1', 'doc@x.in'), 'licenses', 'doc@x.in')));
+  });
+  it('an admin reads, grants and revokes', async () => {
+    const a = pw('adminU', 'admin@x.in');
+    await assertSucceeds(getDocs(collection(a, 'licenses')));
+    await assertSucceeds(setDoc(doc(a, 'licenses', 'friend@x.in'), { email: 'friend@x.in', plan: 'free', until: 4102444800000 }));
+    await assertSucceeds(deleteDoc(doc(a, 'licenses', 'friend@x.in')));
+    await assertSucceeds(getDoc(doc(a, 'payments', 'pay_1')));
+  });
+  it('nobody can make themselves admin or touch payments', async () => {
+    await assertFails(setDoc(doc(pw('u1', 'doc@x.in'), 'admins', 'u1'), { ok: true }));
+    await assertFails(setDoc(doc(pw('adminU', 'admin@x.in'), 'admins', 'u9'), { ok: true }));
+    await assertFails(setDoc(doc(pw('u1', 'doc@x.in'), 'payments', 'pay_2'), { email: 'doc@x.in' }));
+    await assertFails(getDoc(doc(pw('u1', 'doc@x.in'), 'payments', 'pay_1')));
+  });
+});

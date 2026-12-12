@@ -29,6 +29,24 @@ service cloud.firestore {
     function viaPassword() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'password'; }
     function clinicPath(id) { return /databases/$(db)/documents/clinics/$(id); }
 
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+
+    // Admins are added by hand in the console (admins/{uid}); nobody can write here from the app.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Licences, one per doctor, keyed by lower-case email. A doctor reads only their own; only an admin writes.
+    // The payment receiver (service account) bypasses rules to add paid licences.
+    match /licenses/{email} {
+      allow read: if isAdmin() || (viaPassword() && request.auth.token.email.lower() == email);
+      allow write: if isAdmin();
+    }
+    match /payments/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /staff/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       // Self-service sign-up: a NEW email/password account may register itself as staff of ONE brand-new clinic that it
