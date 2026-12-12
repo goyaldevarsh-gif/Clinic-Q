@@ -45,6 +45,23 @@ service cloud.firestore {
       allow read: if isAdmin() || (viaEmailLogin() && request.auth.token.email.lower() == email);
       allow write: if isAdmin();
     }
+    // Anonymous usage counts, one document per signed-in doctor: numbers and dates only, never a patient or any record text.
+    // A doctor writes only their own document (fixed set of fields); only an admin reads all of them.
+    match /usage/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if viaEmailLogin() && request.auth.uid == uid && validUsage();
+      allow delete: if false;
+
+      function cnt(v) { return v is int && v >= 0 && v < 10000000; }
+      function validUsage() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['email', 'created', 'lastSeen', 'rx', 'final', 'rx7', 'rx30', 'patients', 'bills', 'bills30'])
+          && n.keys().hasAll(['email', 'created', 'lastSeen', 'rx', 'final', 'rx7', 'rx30', 'patients', 'bills', 'bills30'])
+          && n.email is string && n.email == request.auth.token.email.lower()
+          && n.created is int && n.lastSeen is int
+          && cnt(n.rx) && cnt(n.final) && cnt(n.rx7) && cnt(n.rx30) && cnt(n.patients) && cnt(n.bills) && cnt(n.bills30);
+      }
+    }
     match /payments/{id} {
       allow read: if isAdmin();
       allow write: if false;

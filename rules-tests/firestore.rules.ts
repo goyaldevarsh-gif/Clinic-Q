@@ -300,3 +300,41 @@ describe('Google sign-in', () => {
   });
   it('the owner email works as admin through Google too', async () => { await assertSucceeds(getDocs(collection(g('own', 'orthovault1@gmail.com'), 'licenses'))); });
 });
+
+describe('usage counts', () => {
+  const pw = (uid: string, email: string) => env.authenticatedContext(uid, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const row = (email: string, over: Record<string, unknown> = {}) => ({ email, created: 1760000000000, lastSeen: 1765000000000, rx: 4, final: 3, rx7: 2, rx30: 3, patients: 5, bills: 2, bills30: 2, ...over });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'admins', 'adminU'), { ok: true });
+      await setDoc(doc(ctx.firestore(), 'usage', 'u2'), row('two@x.in'));
+    });
+  });
+  it('a doctor writes and reads only their own counts', async () => {
+    const d = pw('u1', 'one@x.in');
+    await assertSucceeds(setDoc(doc(d, 'usage', 'u1'), row('one@x.in')));
+    await assertSucceeds(setDoc(doc(d, 'usage', 'u1'), row('One@X.in'.toLowerCase(), { rx: 9, final: 7 })));
+    await assertSucceeds(getDoc(doc(d, 'usage', 'u1')));
+    await assertFails(getDoc(doc(d, 'usage', 'u2')));
+    await assertFails(getDocs(collection(d, 'usage')));
+    await assertFails(setDoc(doc(d, 'usage', 'u2'), row('one@x.in')));
+    await assertFails(deleteDoc(doc(d, 'usage', 'u1')));
+  });
+  it('only the fixed numeric fields are accepted', async () => {
+    const d = pw('u1', 'one@x.in');
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), { ...row('one@x.in'), patientName: 'Ramesh' }));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { rx: 'many' })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { rx: -1 })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('other@x.in')));
+    const { bills30: _gone, ...partial } = row('one@x.in');
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), partial));
+  });
+  it('anonymous and phone users cannot write', async () => {
+    await assertFails(setDoc(doc(anon(), 'usage', 'u1'), row('one@x.in')));
+    await assertFails(setDoc(doc(patient(A), 'usage', 'u1'), row('one@x.in')));
+  });
+  it('an admin reads everyone', async () => {
+    await assertSucceeds(getDocs(collection(pw('adminU', 'admin@x.in'), 'usage')));
+    await assertSucceeds(getDocs(collection(pw('ownerU', 'orthovault1@gmail.com'), 'usage')));
+  });
+});
