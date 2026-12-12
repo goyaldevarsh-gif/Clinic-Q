@@ -273,7 +273,7 @@ export function createFbStore(getSdk: () => Promise<Sdk> = sdk) {
       // any other id → a blank starter clinic; name, doctor and timings are edited in Settings / Slots
       const days: Record<number, { start: string; end: string }[]> = {};
       for (let d = 1; d <= 6; d++) days[d] = [{ start: '10:00', end: '13:00' }];
-      await this.saveClinic(seed ?? { id: clinicId, name: 'My Clinic', area: '', city: 'Jaipur', doctors: [{ id: 'dg', name: 'Doctor', qualification: '', speciality: '', schedule: { days, slotMinutes: 15, perSlot: 2, dressing: true } }] });
+      await this.saveClinic(seed ?? { id: clinicId, name: 'My Clinic', area: '', city: '', doctors: [{ id: 'dg', name: 'Doctor', qualification: '', speciality: '', schedule: { days, slotMinutes: 15, perSlot: 2, dressing: true } }] });
     },
 
     async saveMember(phone: string, m: Member) { const { db, F } = await getSdk(); await F.setDoc(F.doc(db, 'patients', phone, 'members', m.id), clean(m)); },
