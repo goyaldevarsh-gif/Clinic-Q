@@ -29,7 +29,8 @@ service cloud.firestore {
     function viaPassword() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'password'; }
     function clinicPath(id) { return /databases/$(db)/documents/clinics/$(id); }
 
-    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    // The owner: the support login (an account that already exists, so nobody else can register it), or anyone listed under admins/{uid}.
+    function isAdmin() { return signedIn() && (exists(/databases/$(db)/documents/admins/$(request.auth.uid)) || (viaPassword() && request.auth.token.email == 'orthovault1@gmail.com')); }
 
     // Admins are added by hand in the console (admins/{uid}); nobody can write here from the app.
     match /admins/{uid} {

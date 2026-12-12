@@ -247,6 +247,12 @@ describe('licences', () => {
     await assertSucceeds(deleteDoc(doc(a, 'licenses', 'friend@x.in')));
     await assertSucceeds(getDoc(doc(a, 'payments', 'pay_1')));
   });
+  it('the owner email is an admin without any document', async () => {
+    await assertSucceeds(getDocs(collection(pw('ownerU', 'orthovault1@gmail.com'), 'licenses')));
+    await assertSucceeds(setDoc(doc(pw('ownerU', 'orthovault1@gmail.com'), 'licenses', 'new@x.in'), { email: 'new@x.in', plan: 'free', until: 4102444800000 }));
+    await assertFails(getDocs(collection(pw('u9', 'someone@x.in'), 'licenses')));
+    await assertFails(getDocs(collection(env.authenticatedContext('u8', { email: 'orthovault1@gmail.com', firebase: { sign_in_provider: 'phone' } }).firestore(), 'licenses')));
+  });
   it('nobody can make themselves admin or touch payments', async () => {
     await assertFails(setDoc(doc(pw('u1', 'doc@x.in'), 'admins', 'u1'), { ok: true }));
     await assertFails(setDoc(doc(pw('adminU', 'admin@x.in'), 'admins', 'u9'), { ok: true }));
