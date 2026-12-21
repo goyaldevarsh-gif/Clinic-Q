@@ -264,7 +264,11 @@ describe('licences', () => {
 describe('requests without OTP', () => {
   const req = (id: string, extra: object = {}) => ({ id, name: 'Ramesh', age: '45', phone: '9829012345', when: 'Monday', reason: 'knee pain', createdAt: 1, status: 'new', ...extra });
   const open = async (on: boolean) => env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'clinics', C), { name: 'Mittal', caps: { [D]: 2 }, openRequests: on }); });
-  it('closed by default', async () => { await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1'))); });
+  it('open by default, closed only when the clinic switches it off', async () => {
+    await assertSucceeds(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1')));
+    await open(false);
+    await assertFails(setDoc(doc(anon(), 'clinics', C, 'requests', 'r2'), req('r2')));
+  });
   it('when switched on anyone can send a valid request', async () => {
     await open(true);
     await assertSucceeds(setDoc(doc(anon(), 'clinics', C, 'requests', 'r1'), req('r1')));

@@ -32,7 +32,7 @@ export function RequestBox({ clinic }: { clinic: Clinic }) {
   const times = doc && date ? slotTimes(doc.schedule, date).filter((x) => date > today || toMin(x) > toMin(nowHM(new Date()))) : [];
   const full = (x: string) => doc ? (counts[x] ?? 0) >= doc.schedule.perSlot : false;
   const hasSlots = days.length > 0;
-  if (!clinic.openRequests && !clinic.whatsapp) return null;
+  if (clinic.openRequests === false && !clinic.whatsapp) return null;
   const wa = clinic.whatsapp ? `https://wa.me/91${clinic.whatsapp}?text=${encodeURIComponent(`Hello ${clinic.name}, I would like an appointment.`)}` : '';
   const send = async () => {
     if (!name.trim()) return setErr(t('Please enter your name'));
@@ -51,7 +51,7 @@ export function RequestBox({ clinic }: { clinic: Clinic }) {
     <div className="card mt-4 p-5">
       <div className="mb-3 text-center text-sm font-bold text-ink-2">{t('No OTP? Ask the clinic directly')}</div>
       {wa && <a className="btn-primary flex w-full items-center justify-center gap-2" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={18} />{t('Book on WhatsApp')}</a>}
-      {clinic.openRequests && !done && (<>
+      {clinic.openRequests !== false && !done && (<>
         {!open && <button className={`${wa ? 'mt-3 ' : ''}w-full text-sm font-semibold text-primary-dark`} onClick={() => setOpen(true)}>{t('Request an appointment (no OTP)')}</button>}
         {open && (<div className="mt-3">
           <label className="lbl" htmlFor="rq-n">{t('Name')}</label><input id="rq-n" className="field" value={name} onChange={(e) => setName(e.target.value)} />

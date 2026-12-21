@@ -98,10 +98,10 @@ service cloud.firestore {
         && request.resource.data.doctors is list && request.resource.data.doctors.size() >= 1 && request.resource.data.doctors.size() <= 5
         && existsAfter(staffDoc());
 
-      // Appointment requests without OTP: only when the clinic switched it on; anyone can send, only the clinic reads and closes them.
+      // Appointment requests without OTP: on by default, off only when the clinic switched it off; anyone can send, only the clinic reads and closes them.
       match /requests/{rid} {
         allow read: if isStaff(clinic);
-        allow create: if get(clinicPath(clinic)).data.get('openRequests', false) == true && validRequest(rid);
+        allow create: if get(clinicPath(clinic)).data.get('openRequests', true) == true && validRequest(rid);
         allow update: if isStaff(clinic) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['done', 'dismissed'];
         allow delete: if false;

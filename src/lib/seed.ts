@@ -5,11 +5,11 @@ const mon_sat = (start: string, end: string): Schedule['days'] => ({ 1: [{ start
 /** Demo clinics only. Clinic staff can edit everything from Settings / Slots. */
 export const SEED_CLINICS: Clinic[] = [
   {
-    id: 'mittal', name: 'Mittal Clinic', area: 'Ambabari', city: 'Jaipur',
-    doctors: [{ id: 'dg', name: 'Dr. Devarsh Goyal', qualification: 'MS Orthopaedics', speciality: 'Trauma · Arthroscopy · Arthroplasty', schedule: { days: mon_sat('19:30', '20:30'), slotMinutes: 10, perSlot: 1, dressing: true } }],
+    id: 'mittal', name: 'Mittal Clinic', area: 'Ambabari', city: '',
+    doctors: [{ id: 'dg', name: 'Orthopaedic Surgeon', qualification: 'MS Orthopaedics', speciality: 'Trauma · Arthroscopy · Arthroplasty', schedule: { days: mon_sat('19:30', '20:30'), slotMinutes: 10, perSlot: 1, dressing: true } }],
   },
   {
-    id: 'brij', name: 'Shri Brij Fracture Hospital', area: 'Jhotwara', city: 'Jaipur',
-    doctors: [{ id: 'dg', name: 'Dr. Devarsh Goyal', qualification: 'MS Orthopaedics', speciality: 'Trauma · Arthroscopy · Arthroplasty', schedule: { days: mon_sat('17:00', '19:00'), slotMinutes: 6, perSlot: 1, dressing: true } }],
+    id: 'brij', name: 'Shri Brij Fracture Hospital', area: 'Jhotwara', city: '',
+    doctors: [{ id: 'dg', name: 'Orthopaedic Surgeon', qualification: 'MS Orthopaedics', speciality: 'Trauma · Arthroscopy · Arthroplasty', schedule: { days: mon_sat('17:00', '19:00'), slotMinutes: 6, perSlot: 1, dressing: true } }],
   },
 ];
