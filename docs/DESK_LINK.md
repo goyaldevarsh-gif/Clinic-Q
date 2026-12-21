@@ -51,7 +51,7 @@ Why "on arrival" and not "all in the morning": the desk token then means order o
 ## Decisions (decided, built)
 1. Arrival model: **"Arrived" by staff.** Walk-ins are sent to the desk immediately, ordered by arrival time.
 2. Patient app shows "Checked in · Queue no. N" after arrival; before that it says to tell reception the token.
-3. First version: Dr. Goyal's 2 clinics, each with its own desk link, saved on that staff device only.
+3. First version: the doctor's 2 clinics, each with its own desk link, saved on that staff device only.
 
 ## Status
 Built: Arrived button, desk send (never throws; Retry chip on failure), Seen sync back (desk -> ClinicQ, one direction), WhatsApp click-to-send reminder, demo desk (no cloud).
