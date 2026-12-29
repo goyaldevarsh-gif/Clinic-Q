@@ -50,7 +50,7 @@ const aesKey = async (env) => crypto.subtle.importKey('raw', await crypto.subtle
 async function seal(env, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(env), enc.encode(text)); return b64u(iv) + '.' + b64u(ct); }
 async function open(env, v) { const [iv, ct] = v.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(iv) }, await aesKey(env), unb64u(ct))); }
 const form = (o) => new URLSearchParams(o).toString();
-const page = (msg, origin, ok) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:32px;text-align:center"><h2>${msg}</h2><p>You can close this window.</p><script>try{window.opener&&window.opener.postMessage({medscriptDrive:${ok ? "'connected'" : "'failed'"}},${JSON.stringify(origin || '*')})}catch(e){};setTimeout(function(){window.close()},1200)</script>`, { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
+const page = (msg, origin, ok) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:32px;text-align:center"><h2>${msg}</h2><p>You can close this window.</p><script>try{window.opener&&window.opener.postMessage({medscriptDrive:${ok ? "'connected'" : "'failed'"}},${JSON.stringify(origin || '*')})}catch(e){};${ok ? 'setTimeout(function(){window.close()},1200)' : ''}</script>`, { status: ok ? 200 : 400, headers: { 'content-type': 'text/html; charset=utf-8' } });
 
 export async function handle(req, env) {
   const url = new URL(req.url); const path = url.pathname.replace(/\/+$/, '');
@@ -62,8 +62,10 @@ export async function handle(req, env) {
     const st = await readState(env, url.searchParams.get('state')); const code = url.searchParams.get('code');
     if (!st || !code) return page('Could not connect Google Drive', st && st.origin, false);
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirect, grant_type: 'authorization_code' }) });
-    const t = r.ok ? await r.json() : null;
-    if (!t || !t.refresh_token || !String(t.scope || '').includes('drive.appdata')) return page('Google did not give permission. Please try again and tick the Drive box.', st.origin, false);
+    const t = await r.json().catch(() => null);
+    if (!r.ok || !t) return page('Google rejected the sign-in: ' + String((t && (t.error + (t.error_description ? ' - ' + t.error_description : ''))) || r.status).replace(/[<>&]/g, ''), st.origin, false);
+    if (!t.refresh_token) return page('Google did not return a long-lived permission. Remove MedScript at myaccount.google.com/permissions and try again.', st.origin, false);
+    if (!String(t.scope || '').includes('drive.appdata')) return page('Google did not give permission. Please try again and tick the Drive box.', st.origin, false);
     await env.DRIVE_KV.put('rt:' + st.uid, await seal(env, t.refresh_token));
     return page('Google Drive connected', st.origin, true);
   }
