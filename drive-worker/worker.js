@@ -63,7 +63,9 @@ export async function handle(req, env) {
     if (!st || !code) return page('Could not connect Google Drive', st && st.origin, false);
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirect, grant_type: 'authorization_code' }) });
     const t = await r.json().catch(() => null);
-    if (!r.ok || !t) return page('Google rejected the sign-in: ' + String((t && (t.error + (t.error_description ? ' - ' + t.error_description : ''))) || r.status).replace(/[<>&]/g, ''), st.origin, false);
+    if (!r.ok || !t) { const id = String(env.GOOGLE_CLIENT_ID || ''), sec = String(env.GOOGLE_CLIENT_SECRET || '');
+      const dbg = ' [id: ' + id.length + ' chars, ends ' + id.trim().slice(-26).replace(/[<>&]/g, '') + (id !== id.trim() ? ', HAS SPACE' : '') + '; secret: ' + sec.length + ' chars, ' + (sec.startsWith('GOCSPX-') ? 'starts GOCSPX-' : 'does NOT start GOCSPX-') + (sec !== sec.trim() ? ', HAS SPACE' : '') + ']';
+      return page('Google rejected the sign-in: ' + String((t && (t.error + (t.error_description ? ' - ' + t.error_description : ''))) || r.status).replace(/[<>&]/g, '') + dbg, st.origin, false); }
     if (!t.refresh_token) return page('Google did not return a long-lived permission. Remove MedScript at myaccount.google.com/permissions and try again.', st.origin, false);
     if (!String(t.scope || '').includes('drive.appdata')) return page('Google did not give permission. Please try again and tick the Drive box.', st.origin, false);
     await env.DRIVE_KV.put('rt:' + st.uid, await seal(env, t.refresh_token));
