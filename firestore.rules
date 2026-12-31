@@ -64,6 +64,26 @@ service cloud.firestore {
           && cnt(n.rx) && cnt(n.final) && cnt(n.rx7) && cnt(n.rx30) && cnt(n.patients) && cnt(n.bills) && cnt(n.bills30);
       }
     }
+    // "Mera Rx" links: one finished prescription as a page the patient opens from WhatsApp. The link is a long random id, so it can be
+    // opened (get) by anyone who has it but never listed. It expires; only the doctor who made it can delete it. Plain text, no phone number.
+    match /rxlinks/{token} {
+      allow get: if resource.data.expiresAt > request.time.toMillis();
+      allow list: if false;
+      allow create: if viaEmailLogin() && request.resource.data.by == request.auth.uid && token.size() >= 20 && validRxLink();
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isAdmin());
+
+      function str(v, n) { return v is string && v.size() <= n; }
+      function validRxLink() {
+        let n = request.resource.data;
+        return n.keys().hasOnly(['v', 'by', 'clinicId', 'clinic', 'doctor', 'patient', 'lang', 'date', 'dx', 'meds', 'advice', 'fu', 'tests', 'book', 'createdAt', 'expiresAt'])
+          && n.keys().hasAll(['v', 'by', 'clinic', 'doctor', 'patient', 'lang', 'date', 'meds', 'createdAt', 'expiresAt'])
+          && str(n.clinic, 120) && str(n.doctor, 120) && str(n.patient, 60) && str(n.lang, 4) && str(n.date, 10)
+          && (!('dx' in n) || str(n.dx, 300)) && (!('fu' in n) || str(n.fu, 10)) && (!('tests' in n) || str(n.tests, 300)) && (!('book' in n) || str(n.book, 300))
+          && n.meds is list && n.meds.size() <= 30 && (!('advice' in n) || (n.advice is list && n.advice.size() <= 40))
+          && n.createdAt is int && n.expiresAt is int && n.expiresAt > request.time.toMillis() && n.expiresAt <= request.time.toMillis() + 200 * 86400000;
+      }
+    }
     match /payments/{id} {
       allow read: if isAdmin();
       allow write: if false;
