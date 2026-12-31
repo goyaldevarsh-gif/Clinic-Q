@@ -340,6 +340,12 @@ describe('usage counts', () => {
     await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { daily: 'text' })));
     await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { act: Array.from({ length: 63 }, (_, i) => String(i)) })));
   });
+  it('an invite code is accepted, but only a short string', async () => {
+    const d = pw('u1', 'one@x.in');
+    await assertSucceeds(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 'K3J9A2B' })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 'x'.repeat(30) })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 5 })));
+  });
   it('anonymous and phone users cannot write', async () => {
     await assertFails(setDoc(doc(anon(), 'usage', 'u1'), row('one@x.in')));
     await assertFails(setDoc(doc(patient(A), 'usage', 'u1'), row('one@x.in')));
