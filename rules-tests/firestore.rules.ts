@@ -340,6 +340,12 @@ describe('usage counts', () => {
     await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { daily: 'text' })));
     await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { act: Array.from({ length: 63 }, (_, i) => String(i)) })));
   });
+  it('an invite code is accepted, but only a short string', async () => {
+    const d = pw('u1', 'one@x.in');
+    await assertSucceeds(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 'K3J9A2B' })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 'x'.repeat(30) })));
+    await assertFails(setDoc(doc(d, 'usage', 'u1'), row('one@x.in', { ref: 5 })));
+  });
   it('anonymous and phone users cannot write', async () => {
     await assertFails(setDoc(doc(anon(), 'usage', 'u1'), row('one@x.in')));
     await assertFails(setDoc(doc(patient(A), 'usage', 'u1'), row('one@x.in')));
@@ -347,5 +353,33 @@ describe('usage counts', () => {
   it('an admin reads everyone', async () => {
     await assertSucceeds(getDocs(collection(pw('adminU', 'admin@x.in'), 'usage')));
     await assertSucceeds(getDocs(collection(pw('ownerU', 'orthovault1@gmail.com'), 'usage')));
+  });
+});
+
+describe('mera rx links', () => {
+  const pw = (uid: string, email: string) => env.authenticatedContext(uid, { email, email_verified: true, firebase: { sign_in_provider: 'password' } }).firestore();
+  const TOKEN = 'k7Qx2mP9aB3cD4eF5gH6iJ';
+  const link = (by: string, over: Record<string, unknown> = {}) => ({ v: 1, by, clinic: 'Sample Clinic', doctor: 'Dr. A', patient: 'Ramesh', lang: 'en', date: '2026-12-31', dx: 'Knee OA', meds: [{ n: 'PCM 650', d: 'one tablet twice daily', s: ['morning', 'night'] }], advice: ['Ice'], fu: '2027-01-14', tests: '', book: '', createdAt: Date.now(), expiresAt: Date.now() + 90 * 86400000, ...over });
+  it('a signed-in doctor creates a link; anyone with the link can open it; nobody can list', async () => {
+    const d = pw('docA', 'a@x.in');
+    await assertSucceeds(setDoc(doc(d, 'rxlinks', TOKEN), link('docA')));
+    await assertSucceeds(getDoc(doc(anon(), 'rxlinks', TOKEN)));
+    await assertFails(getDocs(collection(anon(), 'rxlinks')));
+    await assertFails(getDocs(collection(d, 'rxlinks')));
+  });
+  it('rejects a short id, someone else as owner, extra fields and a far expiry', async () => {
+    const d = pw('docA', 'a@x.in');
+    await assertFails(setDoc(doc(d, 'rxlinks', 'short'), link('docA')));
+    await assertFails(setDoc(doc(d, 'rxlinks', TOKEN), link('docB')));
+    await assertFails(setDoc(doc(d, 'rxlinks', TOKEN), { ...link('docA'), phone: '9829012345' }));
+    await assertFails(setDoc(doc(d, 'rxlinks', TOKEN), link('docA', { expiresAt: Date.now() + 400 * 86400000 })));
+    await assertFails(setDoc(doc(anon(), 'rxlinks', TOKEN), link('docA')));
+  });
+  it('an expired link cannot be opened; only its owner deletes it; no edits', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'rxlinks', 'oldoldoldoldoldoldoldold'), link('docA', { expiresAt: Date.now() - 1000 })); await setDoc(doc(ctx.firestore(), 'rxlinks', TOKEN), link('docA')); });
+    await assertFails(getDoc(doc(anon(), 'rxlinks', 'oldoldoldoldoldoldoldold')));
+    await assertFails(updateDoc(doc(pw('docA', 'a@x.in'), 'rxlinks', TOKEN), { dx: 'changed' }));
+    await assertFails(deleteDoc(doc(pw('docB', 'b@x.in'), 'rxlinks', TOKEN)));
+    await assertSucceeds(deleteDoc(doc(pw('docA', 'a@x.in'), 'rxlinks', TOKEN)));
   });
 });

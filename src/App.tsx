@@ -8,6 +8,7 @@ import { Visits } from './pages/patient/Visits';
 import { Records } from './pages/patient/Records';
 import { Profile } from './pages/patient/Profile';
 import { Privacy } from './pages/Privacy';
+import { RxLink } from './pages/RxLink';
 import { StaffLayout } from './pages/staff/shared';
 import { Queue } from './pages/staff/Queue';
 import { Slots } from './pages/staff/Slots';
@@ -21,6 +22,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/r/:token" element={<RxLink />} />
         <Route path="/staff-login" element={<StaffLogin />} />
         <Route path="/c/:id" element={<ClinicLink />} />
         <Route element={<PatientLayout />}>
