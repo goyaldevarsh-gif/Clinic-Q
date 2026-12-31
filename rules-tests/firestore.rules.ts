@@ -376,7 +376,7 @@ describe('mera rx links', () => {
     await assertFails(setDoc(doc(anon(), 'rxlinks', TOKEN), link('docA')));
   });
   it('an expired link cannot be opened; only its owner deletes it; no edits', async () => {
-    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'rxlinks', 'oldoldoldoldoldoldoldold'), link('docA', { expiresAt: Date.now() - 1000 })); await setDoc(doc(ctx.firestore(), 'rxlinks', TOKEN), link('docA')); });
+    await env.withSecurityRulesDisabled(async (ctx) => { const f = ctx.firestore(); await setDoc(doc(f, 'rxlinks', 'oldoldoldoldoldoldoldold'), link('docA', { expiresAt: Date.now() - 1000 })); await setDoc(doc(f, 'rxlinks', TOKEN), link('docA')); });
     await assertFails(getDoc(doc(anon(), 'rxlinks', 'oldoldoldoldoldoldoldold')));
     await assertFails(updateDoc(doc(pw('docA', 'a@x.in'), 'rxlinks', TOKEN), { dx: 'changed' }));
     await assertFails(deleteDoc(doc(pw('docB', 'b@x.in'), 'rxlinks', TOKEN)));
