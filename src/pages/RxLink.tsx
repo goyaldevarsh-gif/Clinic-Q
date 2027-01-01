@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CalendarDays, Check, ClipboardList, Pill, ShieldAlert, Sun, Sunset, Moon, Sunrise } from 'lucide-react';
 
-/** "Mera Rx": one finished prescription as a page the patient opens from a WhatsApp link. No login; the long random id in the link is the key. */
+/** "Prescription link": one finished prescription as a page the patient opens from a WhatsApp link. No login; the long random id in the link is the key. */
 type Slot = 'morning' | 'afternoon' | 'evening' | 'night';
 interface RxMed { n: string; d: string; s?: Slot[] }
 interface RxDoc { clinic: string; doctor: string; patient: string; lang: 'en' | 'hi' | 'both'; date: string; dx?: string; meds: RxMed[]; advice?: string[]; fu?: string; tests?: string; book?: string; expiresAt: number }
